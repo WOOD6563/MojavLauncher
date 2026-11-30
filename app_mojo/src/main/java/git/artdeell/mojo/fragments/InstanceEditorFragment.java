@@ -164,7 +164,11 @@ public class InstanceEditorFragment extends Fragment implements CropperUtils.Cro
         mDefaultRuntime.setSelection(jvmIndex);
 
         // Renderer spinner
-        int rendererIndex = mRenderNames.indexOf(instance.getLaunchRenderer());
+        String launchRenderer = instance.getLaunchRenderer();
+        if (git.artdeell.mojo.game.renderer.def.Renderers.SFPEW_RENDERER.equals(launchRenderer)) {
+            launchRenderer = git.artdeell.mojo.game.renderer.def.Renderers.MOBILEGLUES_RENDERER;
+        }
+        int rendererIndex = mRenderNames.indexOf(launchRenderer);
         if(rendererIndex == -1) {
             rendererIndex = mDefaultRenderer.getAdapter().getCount() - 1;
         }
