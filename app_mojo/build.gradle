@@ -72,14 +72,14 @@ android {
     }
 
     defaultConfig {
-        applicationId "git.artdeell.mojavlauncher"
+        applicationId "me.wood.mojavlauncher"
         minSdkVersion 21
         targetSdkVersion 36
         versionCode getDateSeconds()
         versionName getVersionName()
         multiDexEnabled false //important
         resValue 'string', 'curseforge_api_key', getCFApiKey()
-        resValue 'string', 'group_id', 'git.artdeell'
+        resValue 'string', 'group_id', 'me.wood'
     }
 
     flavorDimensions  = ["runtime"]
@@ -102,8 +102,8 @@ android {
             shrinkResources false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.customDebug
-            resValue 'string', 'application_package', 'git.artdeell.mojavlauncher.debug'
-            resValue 'string', 'storageProviderAuthorities', 'git.artdeell.mojavlauncher.scoped.gamefolder.debug'
+            resValue 'string', 'application_package', 'me.wood.mojavlauncher.debug'
+            resValue 'string', 'storageProviderAuthorities', 'me.wood.mojavlauncher.scoped.gamefolder.debug'
         }
         proguard {
             initWith debug
@@ -123,8 +123,8 @@ android {
             // defaultConfig already set
             // multiDexEnabled = true
             // debuggable = true
-            resValue 'string', 'storageProviderAuthorities', 'git.artdeell.mojavlauncher.scoped.gamefolder'
-            resValue 'string', 'application_package', 'git.artdeell.mojavlauncher'
+            resValue 'string', 'storageProviderAuthorities', 'me.wood.mojavlauncher.scoped.gamefolder'
+            resValue 'string', 'application_package', 'me.wood.mojavlauncher'
         }
         pubRelease {
             initWith release
