@@ -307,7 +307,7 @@ static std::string create_context_and_bench(int start_sections, int max_sections
 
 extern "C"
 JNIEXPORT jstring JNICALL
-Java_net_kdt_pojavlaunch_mobileglues_MGBench_runMultidrawBench(JNIEnv *env, jobject thiz,
+Java_me_wood_mojav_mobileglues_MGBench_runMultidrawBench(JNIEnv *env, jobject thiz,
                                                           jint startSections, jint maxSections) {
     std::string res = create_context_and_bench(startSections, maxSections);
     printf("MobileGlues MultiDraw bench: \n%s", res.c_str());
@@ -319,7 +319,7 @@ Java_net_kdt_pojavlaunch_mobileglues_MGBench_runMultidrawBench(JNIEnv *env, jobj
 // predates the progress counter). Called from a different thread than the run.
 extern "C"
 JNIEXPORT jint JNICALL
-Java_net_kdt_pojavlaunch_mobileglues_MGBench_benchProgress(JNIEnv *env, jobject thiz) {
+Java_me_wood_mojav_mobileglues_MGBench_benchProgress(JNIEnv *env, jobject thiz) {
     (void)env;
     (void)thiz;
     std::lock_guard<std::mutex> lock(g_bench_progress_mutex);
