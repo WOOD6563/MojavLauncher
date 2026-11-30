@@ -76,6 +76,8 @@ import git.artdeell.mojo.utils.MCOptionUtils;
 import git.artdeell.mojo.authenticator.accounts.Account;
 import git.artdeell.mojo.utils.jre.GameRunner;
 
+import me.wood.mojav.game.FpsProvider;
+
 import java.io.File;
 import java.io.IOException;
 import java.lang.ref.WeakReference;
@@ -258,6 +260,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
                      case 2: dialogSendCustomKey(); break;
                      case 3: openQuickSettings(); break;
                      case 4: openCustomControls(); break;
+                     case 5: FpsProvider.initCurrentFps(); break;
                 }
                 drawerLayout.closeDrawers();
             };
@@ -323,6 +326,8 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
         mDrawerPullButton = findViewById(R.id.drawer_button);
         mHotbarView = findViewById(R.id.hotbar_view);
         mLoadingScreen = findViewById(R.id.main_loading_screen);
+        FpsProvider.currentFpsView = findViewById(R.id.current_fps_view);
+        FpsProvider.enableDragging();
     }
 
     @Override
@@ -411,6 +416,7 @@ public class GameActivity extends BaseActivity implements ControlButtonMenuListe
 
     private void runCraft(String versionId, File[] classpath) throws Throwable {
         Logger.appendToLog("--------- Starting game with Launcher Debug!");
+        FpsProvider.setVersion(Tools.getVersionInfo(versionId));
         Tools.printLauncherInfo(versionId, instance.getLaunchArgs(), mGameRenderer.getCurrentRenderer(), this);
         JREUtils.redirectAndPrintJRELog();
         GameRunner.launchGame(this, account, instance, versionId, classpath, mGameRenderer);

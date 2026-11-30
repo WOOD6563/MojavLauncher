@@ -64,6 +64,18 @@
 				android:layout_width="0px"
 				android:layout_height="0px"/>
 
+			<TextView
+				android:id="@+id/current_fps_view"
+				android:layout_width="wrap_content"
+				android:layout_height="wrap_content"
+				android:layout_gravity="top|center_horizontal"
+				android:translationZ="11dp"
+				android:textSize="18sp"
+				android:textColor="@android:color/white"
+				android:padding="8dp"
+				android:layout_marginTop="15dp"
+				android:visibility="gone"/>
+
 		</git.artdeell.mojo.input.ControlLayout>
 
 		<FrameLayout
