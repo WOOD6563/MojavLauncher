@@ -13,7 +13,8 @@
     </Preference>
 
     <PreferenceCategory
-        android:title="@string/preference_category_gestures">
+        android:title="@string/preference_category_gestures"
+        app2:iconSpaceReserved="false">
 
         <androidx.preference.SwitchPreferenceCompat
             android:defaultValue="false"
@@ -44,7 +45,8 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:title="@string/preference_category_buttons">
+        android:title="@string/preference_category_buttons"
+        app2:iconSpaceReserved="false">
 
         <git.artdeell.mojo.prefs.CustomSeekBarPreference
             android:key="buttonscale"
@@ -59,6 +61,7 @@
             />
         <git.artdeell.mojo.prefs.CustomSeekBarPreference
             android:key="buttonTransparency"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_button_transparency"
             android:summary="@string/preference_button_transparency_summary"
             app2:showSeekBarValue="true"
@@ -78,7 +81,8 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:title="@string/preference_category_virtual_mouse">
+        android:title="@string/preference_category_virtual_mouse"
+        app2:iconSpaceReserved="false">
 
         <git.artdeell.mojo.prefs.CustomSeekBarPreference
             android:key="mousescale"
@@ -113,13 +117,16 @@
     <PreferenceCategory
         android:key="gyroCategory"
         android:title="@string/preference_category_gyro_controls"
+        app2:iconSpaceReserved="false"
         >
         <SwitchPreferenceCompat
             android:key="enableGyro"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_enable_gyro_title"
             android:summary="@string/preference_enable_gyro_description"/>
         <git.artdeell.mojo.prefs.CustomSeekBarPreference
             android:key="gyroSensitivity"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_gyro_sensitivity_title"
             android:summary="@string/preference_gyro_sensitivity_description"
             app2:selectable="false"
@@ -129,6 +136,7 @@
             app2:showSeekBarValue="true"/>
         <git.artdeell.mojo.prefs.CustomSeekBarPreference
             android:key="gyroSampleRate"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_gyro_sample_rate_title"
             android:summary="@string/preference_gyro_sample_rate_description"
             app2:min="@integer/gyro_rate_seekbar_min"
@@ -137,16 +145,19 @@
             app2:showSeekBarValue="true"/>
         <SwitchPreferenceCompat
             android:key="gyroSmoothing"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_gyro_smoothing_title"
             android:summary="@string/preference_gyro_smoothing_description"
             android:defaultValue="true"
             />
         <SwitchPreferenceCompat
             android:key="gyroInvertX"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_gyro_invert_x_axis"
             android:summary="@string/preference_gyro_invert_x_axis_description"/>
         <SwitchPreferenceCompat
             android:key="gyroInvertY"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_gyro_invert_y_axis"
             android:summary="@string/preference_gyro_invert_y_axis_description"/>
 
@@ -154,17 +165,21 @@
 
     <PreferenceCategory
         android:title="@string/preference_category_controller_settings"
+        app2:iconSpaceReserved="false"
         >
         <Preference
             android:title="@string/preference_remap_controller_title"
+            app2:iconSpaceReserved="false"
             android:summary="@string/preference_remap_controller_description"
             android:fragment="git.artdeell.mojo.fragments.GamepadMapperFragment"/>
         <git.artdeell.mojo.prefs.GamepadRemapPreference
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_wipe_controller_title"
             android:summary="@string/preference_wipe_controller_description"
             />
         <git.artdeell.mojo.prefs.CustomSeekBarPreference
             android:key="gamepad_deadzone_scale"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_deadzone_scale_title"
             android:summary="@string/preference_deadzone_scale_description"
             app2:showSeekBarValue="true"
@@ -175,9 +190,10 @@
 
     </PreferenceCategory>
 
-    <PreferenceCategory android:title="@string/preference_category_keyboard">
+    <PreferenceCategory android:title="@string/preference_category_keyboard" app2:iconSpaceReserved="false">
         <SwitchPreferenceCompat
             android:key="keyboardAutoPanning"
+            app2:iconSpaceReserved="false"
             android:title="@string/preference_keyboard_autopan_title"
             android:summary="@string/preference_keyboard_autopan_summary"
             />
