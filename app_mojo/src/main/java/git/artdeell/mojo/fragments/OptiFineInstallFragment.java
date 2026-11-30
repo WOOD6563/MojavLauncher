@@ -49,6 +49,7 @@ public class OptiFineInstallFragment extends ModVersionListFragment<OptiFineUtil
             InstanceInstaller instanceInstaller = OptiFineUtils.createInstaller(version);
             Instances.createInstance(instance -> {
                 instance.name = "OptiFine";
+                instance.icon = "optifine";
                 instance.installer = instanceInstaller;
                 instance.sharedData = true;
             }, "OptiFine");
