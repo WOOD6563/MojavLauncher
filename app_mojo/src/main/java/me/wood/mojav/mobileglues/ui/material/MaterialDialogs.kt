@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,11 +30,9 @@ import me.wood.mojav.mobileglues.settings.AuthMethod
 import me.wood.mojav.mobileglues.ui.AppController
 import me.wood.mojav.mobileglues.ui.Responsive
 import me.wood.mojav.mobileglues.ui.AuthPrompt
-import me.wood.mojav.mobileglues.ui.Farewell
 import me.wood.mojav.mobileglues.ui.PrivacySections
 import me.wood.mojav.mobileglues.ui.LinkEntry
 import me.wood.mojav.mobileglues.ui.SponsorChannels
-import me.wood.mojav.mobileglues.ui.sourceRepositories
 import me.wood.mojav.mobileglues.ui.SponsorPromptState
 import me.wood.mojav.mobileglues.utils.Constants
 
@@ -51,37 +48,9 @@ fun MaterialDialogHost(controller: AppController) {
     val corrupt by controller.corruptPrompt.collectAsStateWithLifecycle()
     val authPrompt by controller.authPrompt.collectAsStateWithLifecycle()
     val sponsor by controller.sponsorPrompt.collectAsStateWithLifecycle()
-    val removing by controller.removing.collectAsStateWithLifecycle()
-    val farewell by controller.farewell.collectAsStateWithLifecycle()
     val privacyConsentNeeded by controller.privacyConsentNeeded.collectAsStateWithLifecycle()
-    val resetPrompt by controller.resetPrompt.collectAsStateWithLifecycle()
     val sponsorPicker by controller.sponsorPicker.collectAsStateWithLifecycle()
-    val repoPicker by controller.repoPicker.collectAsStateWithLifecycle()
-    val auth by controller.auth.state.collectAsStateWithLifecycle()
 
-    // 道别排在最前：这时候隐私同意已经被收回了，别让同意弹窗抢在道别前面糊上来。
-    farewell?.let { reason ->
-        MgTextDialog(
-            title = stringResource(
-                if (reason == Farewell.Removed) {
-                    R.string.remove_complete_title
-                } else {
-                    R.string.revoke_complete_title
-                },
-            ),
-            text = stringResource(
-                if (reason == Farewell.Removed) {
-                    R.string.remove_complete_message
-                } else {
-                    R.string.revoke_complete_message
-                },
-            ),
-            positive = stringResource(R.string.exit),
-            onPositive = controller::exitAfterFarewell,
-            cancelable = false,
-        )
-        return
-    }
 
     // 首次启动：先讲清楚这个 App 会碰什么，再谈别的。
     if (privacyConsentNeeded) {
@@ -182,27 +151,6 @@ fun MaterialDialogHost(controller: AppController) {
             onDismiss = controller::dismissSponsorPicker,
         )
     }
-
-    if (repoPicker) {
-        LinkChoiceDialog(
-            title = stringResource(R.string.dialog_github),
-            message = null,
-            links = sourceRepositories(),
-            onSelect = controller::onRepositorySelected,
-            onDismiss = controller::dismissRepoPicker,
-        )
-    }
-
-    if (resetPrompt) {
-        ResetDialog(
-            canDelete = auth.granted,
-            onRevoke = controller::revokeAuthorization,
-            onRemove = controller::removeMobileGlues,
-            onDismiss = controller::dismissResetPrompt,
-        )
-    }
-
-    if (removing) ProgressDialog(text = stringResource(R.string.removing_mobileglues))
 
 }
 
@@ -385,57 +333,3 @@ private fun LinkChoiceDialog(
     )
 }
 
-/** 撤销 / 重置的二选一。删文件那条在未授权时点不动——没有访问权就删不了。 */
-@Composable
-private fun ResetDialog(
-    canDelete: Boolean,
-    onRevoke: () -> Unit,
-    onRemove: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.menu_item_reset)) },
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                AuthMethodOption(
-                    title = stringResource(R.string.reset_option_revoke),
-                    description = stringResource(R.string.reset_option_revoke_desc),
-                    onClick = onRevoke,
-                )
-                Spacer(Modifier.size(8.dp))
-                AuthMethodOption(
-                    title = stringResource(R.string.reset_option_remove),
-                    description = if (canDelete) {
-                        stringResource(R.string.reset_option_remove_desc)
-                    } else {
-                        stringResource(R.string.reset_option_remove_needs_auth)
-                    },
-                    onClick = onRemove,
-                    enabled = canDelete,
-                    titleColor = MaterialTheme.colorScheme.error,
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.dialog_negative)) }
-        },
-    )
-}
-
-/** 不可取消的进度对话框（移除 MobileGlues 期间）。 */
-@Composable
-private fun ProgressDialog(text: String) {
-    AlertDialog(
-        onDismissRequest = {},
-        properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
-        text = {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                CircularProgressIndicator(modifier = Modifier.size(28.dp), strokeWidth = 3.dp)
-                Spacer(Modifier.width(20.dp))
-                Text(text = text, style = MaterialTheme.typography.bodyLarge)
-            }
-        },
-        confirmButton = {},
-    )
-}

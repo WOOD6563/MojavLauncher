@@ -55,10 +55,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import me.wood.mojav.mobileglues.ui.AppController
 import me.wood.mojav.mobileglues.ui.AppTab
 
-/**
- * 首页：一个大字标，加几件真正值得一眼看到的小事——有没有授权、跑在什么 GPU 上、
- * 当前配置是什么。别的都在另外两页里。
- */
 @Composable
 fun MaterialHomePage(controller: AppController) {
     val auth by controller.auth.state.collectAsStateWithLifecycle()
@@ -77,10 +73,6 @@ fun MaterialHomePage(controller: AppController) {
     var entered by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { entered = true }
 
-    // 可滚动，并且只在放得下时才居中。这一页的内容高度是固定的（字标、授权状态、设备
-    // 信息、配置摘要，加上它们之间的定距），竖屏放得下，横屏放不下——原来它既不滚动又
-    // 强制居中，于是横屏下两端被裁掉且够不到。verticalScroll 加上 heightIn(min) 让它在
-    // 高屏上照旧居中，在矮屏上变成一列可滚的内容。
     val scroll = rememberScrollState()
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val minHeight = maxHeight
@@ -94,15 +86,6 @@ fun MaterialHomePage(controller: AppController) {
                 .padding(horizontal = ScreenPadding),
         ) {
         EnterUp(entered, delayMillis = 0) { Wordmark(controller.appVersionName) }
-
-        Spacer(Modifier.height(28.dp))
-
-        EnterUp(entered, delayMillis = 90) {
-            AuthPill(
-                granted = auth.granted,
-                onClick = { if (!auth.granted) controller.requestAccess() },
-            )
-        }
 
         Spacer(Modifier.height(28.dp))
 
@@ -172,54 +155,6 @@ private fun Wordmark(version: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 6.dp),
         )
-    }
-}
-
-/** 授权状态。未授权时是一个能直接发起授权流的按钮，授权后只是一枚状态标。 */
-@Composable
-private fun AuthPill(granted: Boolean, onClick: () -> Unit) {
-    val container by animateColorAsState(
-        targetValue = if (granted) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.errorContainer
-        },
-        animationSpec = tween(320),
-        label = "pill-container",
-    )
-    val content by animateColorAsState(
-        targetValue = if (granted) {
-            MaterialTheme.colorScheme.onPrimaryContainer
-        } else {
-            MaterialTheme.colorScheme.onErrorContainer
-        },
-        animationSpec = tween(320),
-        label = "pill-content",
-    )
-
-    Surface(shape = CircleShape, color = container) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clip(CircleShape)
-                .clickable(enabled = !granted, onClick = onClick)
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(content),
-            )
-            Spacer(Modifier.size(10.dp))
-            Text(
-                text = stringResource(
-                    if (granted) R.string.home_status_granted else R.string.home_status_denied,
-                ),
-                style = MaterialTheme.typography.labelLarge,
-                color = content,
-            )
-        }
     }
 }
 

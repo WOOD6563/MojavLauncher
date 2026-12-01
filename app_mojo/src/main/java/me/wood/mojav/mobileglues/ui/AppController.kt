@@ -11,7 +11,6 @@ import me.wood.mojav.mobileglues.DeviceInfo
 import me.wood.mojav.mobileglues.DeviceInfoProvider
 import me.wood.mojav.mobileglues.MGApplication
 import me.wood.mojav.mobileglues.MGBench
-import me.wood.mojav.mobileglues.MGInfoGetter
 import me.wood.mojav.mobileglues.settings.AngleConfig
 import me.wood.mojav.mobileglues.settings.AngleProvider
 import me.wood.mojav.mobileglues.MgQuery
@@ -51,7 +50,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -59,11 +57,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
 
-/** 底部导航的三个页。 */
-enum class AppTab { Home, Settings, Info }
-
-/** 从信息页进入的子页面（带返回）。 */
-enum class AppSubPage { GlInfo, Privacy, ThirdParty }
+enum class AppTab { Home, Settings }
 
 /** 配置加载状态：权限门之内的内容区按它决定显示什么。 */
 enum class SettingsLoadState { NotLoaded, Loading, Ready }
@@ -81,15 +75,6 @@ sealed interface AuthPrompt {
 
     /** 旧版权限被永久拒绝后引导去应用详情页。 */
     data object LegacyDenied : AuthPrompt
-}
-
-/** 收尾道别：两条路走到最后都要谢一声，然后退出。 */
-enum class Farewell {
-    /** 只收回了授权，MG 目录原样留着。 */
-    Revoked,
-
-    /** 连文件一起删了。 */
-    Removed,
 }
 
 /** 赞助弹窗的两步。 */
@@ -132,11 +117,6 @@ interface AuthFlowLauncher {
     fun exitApp()
 }
 
-/**
- * MD3 皮肤用到的全部 UI 逻辑：导航、授权流、配置加载、
- * 设置动作（含全部警告与倒计时）、赞助弹窗、移除流程、GL 信息查询。
- * 皮肤只负责把这些状态画出来，并把用户操作回调进来——操作逻辑因此只有一份。
- */
 class AppController(
     private val app: MGApplication,
     private val context: Context,
@@ -157,26 +137,8 @@ class AppController(
     private val mutableTab = MutableStateFlow(AppTab.Home)
     val tab: StateFlow<AppTab> = mutableTab.asStateFlow()
 
-    private val mutableSubPage = MutableStateFlow<AppSubPage?>(null)
-    val subPage: StateFlow<AppSubPage?> = mutableSubPage.asStateFlow()
-
     fun navigateTab(target: AppTab) {
-        mutableSubPage.value = null
         mutableTab.value = target
-    }
-
-    fun openSubPage(page: AppSubPage) {
-        mutableSubPage.value = page
-    }
-
-    /** 返回键：有子页面先退子页面。返回 true 表示已消费。 */
-    fun navigateBack(): Boolean {
-        return if (mutableSubPage.value != null) {
-            mutableSubPage.value = null
-            true
-        } else {
-            false
-        }
     }
 
     // ---- Snackbar ----
@@ -639,12 +601,6 @@ class AppController(
         .map { it != null && it.multidraw == MultidrawSettings.Default }
         .stateIn(scope, SharingStarted.Eagerly, false)
 
-    /** 借 ANGLE 是为了哪件事：跑分，还是查 MobileGlues 信息。 */
-    sealed interface AngleUse {
-        data class Bench(val target: BenchTarget) : AngleUse
-        data object GlInfo : AngleUse
-    }
-
     /**
      * 该选 ANGLE 来源了。
      *
@@ -652,7 +608,7 @@ class AppController(
      * 随时可能被更新成别的东西。上次选的只是排在最前面并标出来，省一次找。
      */
     data class AngleSourcePrompt(
-        val use: AngleUse,
+        val target: BenchTarget,
         val sources: List<AngleSource>,
         val lastChosen: String?,
     )
@@ -661,11 +617,11 @@ class AppController(
     val angleSourcePrompt: StateFlow<AngleSourcePrompt?> = mutableAngleSourcePrompt.asStateFlow()
 
     /** 弹一次来源选择：上次选过的排最前，其余按发现顺序。 */
-    private fun promptForAngle(use: AngleUse) {
+    private fun promptForAngle(target: BenchTarget) {
         val last = pluginConfig.angleSourcePackage.value
         val found = AngleProvider.sources(context)
         mutableAngleSourcePrompt.value = AngleSourcePrompt(
-            use = use,
+            target = target,
             sources = found.sortedByDescending { it.packageName == last },
             lastChosen = last,
         )
@@ -694,7 +650,7 @@ class AppController(
     fun runMultidrawBench(target: BenchTarget) {
         if (mutableBenchState.value is BenchState.Running) return
         if (benchNeedsAngle()) {
-            promptForAngle(AngleUse.Bench(target))
+            promptForAngle(target)
             return
         }
         startMultidrawBench(target, null)
@@ -736,25 +692,18 @@ class AppController(
         val pending = mutableAngleSourcePrompt.value ?: return
         pluginConfig.setAngleSourcePackage(source.packageName)
         mutableAngleSourcePrompt.value = null
-        resumeWithAngle(pending.use, source.libraryDir)
+        startMultidrawBench(pending.target, source.libraryDir)
     }
 
     /** 一个来源都不信（或一个都没有）：照样做，但结果会写明这是系统驱动上的。 */
     fun continueWithoutAngle() {
         val pending = mutableAngleSourcePrompt.value ?: return
         mutableAngleSourcePrompt.value = null
-        resumeWithAngle(pending.use, null)
+        startMultidrawBench(pending.target, null)
     }
 
     fun dismissAngleSourcePrompt() {
         mutableAngleSourcePrompt.value = null
-    }
-
-    private fun resumeWithAngle(use: AngleUse, angleDirectory: String?) {
-        when (use) {
-            is AngleUse.Bench -> startMultidrawBench(use.target, angleDirectory)
-            is AngleUse.GlInfo -> startGlInfo(angleDirectory)
-        }
     }
 
     private fun startMultidrawBench(target: BenchTarget, angleDirectory: String?) {
@@ -973,29 +922,6 @@ class AppController(
 
     // ---- 外链 ----
 
-    private val mutableRepoPicker = MutableStateFlow(false)
-
-    /** 三个仓库的选择框。 */
-    val repoPicker: StateFlow<Boolean> = mutableRepoPicker.asStateFlow()
-
-    fun openSourceRepositories() {
-        mutableRepoPicker.value = true
-    }
-
-    fun dismissRepoPicker() {
-        mutableRepoPicker.value = false
-    }
-
-    fun onRepositorySelected(link: LinkEntry) {
-        openUrl(link.url)
-        mutableRepoPicker.value = false
-    }
-
-    fun openThirdPartyComponent(component: ThirdPartyComponent) = openUrl(component.url)
-
-    fun openContributor(contributor: Contributor) =
-        openUrl("https://github.com/${contributor.login}")
-
     private fun openUrl(url: String) {
         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
     }
@@ -1040,22 +966,9 @@ class AppController(
 
     private val mutableSponsorPicker = MutableStateFlow(false)
 
-    /** 赞助渠道选择框。信息页和赞助弹窗都开这一个。 */
     val sponsorPicker: StateFlow<Boolean> = mutableSponsorPicker.asStateFlow()
 
-    /**
-     * 选完渠道之后要不要接着问「已经捐赠了吗」。
-     *
-     * 从信息页点进来的不问——那是用户自己想去看看，不是我们开口要的；
-     * 从赞助弹窗点进来的才问，那句话是那次询问的下半截。
-     */
     private var askAfterPicking = false
-
-    /** 信息页的「赞助我们」。 */
-    fun openSponsorChannels() {
-        askAfterPicking = false
-        mutableSponsorPicker.value = true
-    }
 
     /** 「去支持一下」：先让用户挑渠道，回来再委婉地二次确认。 */
     fun onSponsorDonate() {
@@ -1093,191 +1006,11 @@ class AppController(
         mutableSponsorPrompt.value = null
     }
 
-    // ---- GL 信息 ----
-
-    private val mutableGlInfo = MutableStateFlow<String?>(null)
-    val glInfo: StateFlow<String?> = mutableGlInfo.asStateFlow()
-
-    private val mutableGlInfoLoading = MutableStateFlow(false)
-    val glInfoLoading: StateFlow<Boolean> = mutableGlInfoLoading.asStateFlow()
-
-    /**
-     * 这份 GL 信息是经谁读出来的。
-     *
-     * [Borrowed] 与 [BorrowIneffective] 的分界来自渲染器的自报（信息文本里的
-     * "ANGLE in use" 一行），不是「传没传目录」——传了目录而设备不支持、或加载失败时，
-     * 渲染器照样退回系统驱动，此时页面必须说实话。老渲染器没有这行自报，只好按意图归类。
-     */
-    enum class GlInfoAngle {
-        /** 没借，读的就是系统驱动。 */
-        System,
-
-        /** 借了，渲染器确认用上了。 */
-        Borrowed,
-
-        /** 借了，但没用上（设备不支持或加载失败），实际读的是系统驱动。 */
-        BorrowIneffective,
-    }
-
-    private val mutableGlInfoAngle = MutableStateFlow(GlInfoAngle.System)
-
-    /** 当前这份信息经谁读出。 */
-    val glInfoAngle: StateFlow<GlInfoAngle> = mutableGlInfoAngle.asStateFlow()
-
-    /**
-     * 配置要 ANGLE，而当前这份信息是在系统驱动上查的——它讲的不是游戏里的那个驱动。
-     *
-     * 进页面不弹窗：借 ANGLE 是把别的应用的原生代码载进查询进程，这种事不该在用户只想
-     * 看一眼信息的时候自己发生。所以先照实查一份、把话说明白，要不要借由用户点。
-     * 借过而未生效（[GlInfoAngle.BorrowIneffective]）不再劝借：再借一次也是同样下场。
-     */
-    val glInfoNeedsAngle: StateFlow<Boolean> =
-        combine(glInfo, glInfoAngle, configStore.config) { info, angle, _ ->
-            info != null && angle == GlInfoAngle.System && benchNeedsAngle()
-        }.stateIn(scope, SharingStarted.Eagerly, false)
-
-    /** 每次进入 GL 信息页都重新查询（渲染器库可能刚被游戏更新过）。 */
-    fun loadGlInfo() = startGlInfo(null)
-
-    /** 「借 ANGLE 重新查一次」：先问信任谁，再查。 */
-    fun reloadGlInfoWithAngle() {
-        if (mutableGlInfoLoading.value) return
-        promptForAngle(AngleUse.GlInfo)
-    }
-
-    private fun startGlInfo(angleDirectory: String?) {
-        if (mutableGlInfoLoading.value) return
-        mutableGlInfoLoading.value = true
-        mutableGlInfo.value = null
-        scope.launch {
-            val directory = app.cacheExporter.export().getOrElse { app.cacheExporter.directory }
-            // 一次性查询进程（见 MgQuery）：不然本进程里第一次查询的驱动会钉死后面每一次。
-            val info = try {
-                mgQuery.use { query ->
-                    withContext(Dispatchers.IO) { query.glInfo(directory.path, angleDirectory.orEmpty()) }
-                }
-            } catch (e: Exception) {
-                "Error: ${queryFailure(e)}"
-            }
-            mutableGlInfo.value = info
-            mutableGlInfoAngle.value = when {
-                angleDirectory == null -> GlInfoAngle.System
-                // 渲染器自报了用没用上，照它说的办。
-                info.contains("ANGLE in use: yes") -> GlInfoAngle.Borrowed
-                info.contains("ANGLE in use:") -> GlInfoAngle.BorrowIneffective
-                // 老渲染器没有自报，只能按意图归类——历史行为，宁可标成借到。
-                else -> GlInfoAngle.Borrowed
-            }
-            mutableGlInfoLoading.value = false
-        }
-    }
-
-    // ---- 移除 MobileGlues ----
-
-    private val mutableRemoving = MutableStateFlow(false)
-    val removing: StateFlow<Boolean> = mutableRemoving.asStateFlow()
-
-    private val mutableFarewell = MutableStateFlow<Farewell?>(null)
-
-    /**
-     * 收尾对话框。
-     *
-     * 撤销和移除都会走到这里：用户刚刚收回了让这个 App 工作所需要的东西，界面继续留着
-     * 只会立刻把隐私政策弹窗糊到他脸上。谢一声然后退出，是这时候唯一体面的收场。
-     */
-    val farewell: StateFlow<Farewell?> = mutableFarewell.asStateFlow()
-
-    fun removeMobileGlues() {
-        mutableResetPrompt.value = false
-        scope.launch {
-            if (!confirm(
-                    R.string.remove_mg_files_message,
-                    REMOVE_COOLDOWN_SECONDS,
-                    messageIsHtml = true,
-                )
-            ) {
-                return@launch
-            }
-            mutableRemoving.value = true
-            val result = withContext(Dispatchers.IO) {
-                runCatching {
-                    // 没有存储就等于什么都没删掉，不能报「移除完成」。
-                    val storage = auth.state.value.storage
-                        ?: throw java.io.IOException("MG directory is not authorized")
-                    storage.deleteAll()
-                    // MG 目录之外，本 App 自己也留了东西：查 GL 信息时导出的那份配置副本。
-                    app.cacheExporter.clear()
-                }
-            }
-            mutableRemoving.value = false
-            result
-                .onSuccess {
-                    // revoke 会触发 auth.state 翻转，存储随即被 detach，配置回到未加载。
-                    auth.revoke()
-                    // 说了删干净就得删干净：授权方式、上次问赞助的次数、是否已捐赠，
-                    // 这些本地偏好一并清掉，回到刚安装的样子。
-                    pluginConfig.clearAll()
-                    mutableFarewell.value = Farewell.Removed
-                }
-                .onFailure {
-                    snackbar(
-                        context.getString(
-                            R.string.remove_failed,
-                            it.message ?: it.javaClass.simpleName,
-                        ),
-                    )
-                }
-        }
-    }
-
-    // ---- 撤销 / 重置 ----
-
-    private val mutableResetPrompt = MutableStateFlow(false)
-
-    /**
-     * 「撤销授权或重置」的选择框。
-     *
-     * 两件事是包含关系而不是并列关系——删文件必然要先有访问权，撤了权限就删不动了——
-     * 所以入口只有一个，进去再选做到哪一步，而不是两个会互相锁死的按钮。
-     */
-    val resetPrompt: StateFlow<Boolean> = mutableResetPrompt.asStateFlow()
-
-    fun openResetPrompt() {
-        mutableResetPrompt.value = true
-    }
-
-    fun dismissResetPrompt() {
-        mutableResetPrompt.value = false
-    }
-
-    /**
-     * 把用户给过的两样东西一起收回：存储授权，以及对隐私政策的同意。
-     *
-     * 不删任何文件——MG 目录里的配置原封不动，用户重新同意并授权之后还是老样子。
-     * 收回之后隐私政策弹窗会立刻回来：同意是使用这个 App 的前提，撤了就得重新表态。
-     */
-    fun revokeAuthorization() {
-        mutableResetPrompt.value = false
-        scope.launch {
-            if (!confirm(R.string.warning_revoke_authorization)) return@launch
-            auth.revoke()
-            pluginConfig.revokePrivacyAcceptance()
-            // MG 目录里的文件是用户的，留着；缓存里这份副本是我们自己拷的，权限都收回了就别留了。
-            withContext(Dispatchers.IO) { app.cacheExporter.clear() }
-            mutableFarewell.value = Farewell.Revoked
-        }
-    }
-
-    /** 收尾对话框的唯一出口：退出应用。 */
-    fun exitAfterFarewell() = launcher.exitApp()
-
     fun destroy() = scope.cancel()
 
     companion object {
 
         const val CUSTOM_GL_VERSION_COOLDOWN_SECONDS = 41
-        const val REMOVE_COOLDOWN_SECONDS = 10
-
         /** 跑分进度的轮询间隔。native 那边是个原子计数器，问一次几乎不要钱。 */
         private const val BENCH_PROGRESS_POLL_MS = 100L
 

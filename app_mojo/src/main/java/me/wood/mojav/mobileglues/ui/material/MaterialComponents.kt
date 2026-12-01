@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -470,19 +469,6 @@ fun CenteredLoading(text: String? = null, modifier: Modifier = Modifier) {
     }
 }
 
-/** 可选中的整段文本（GL 信息）。 */
-@Composable
-fun SelectableBody(text: String, modifier: Modifier = Modifier) {
-    SelectionContainer(modifier = modifier) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-    }
-}
-
-/** 页面底部留白：让最后一张卡片不会紧贴导航栏。 */
 @Composable
 fun BottomSpacer() {
     Spacer(Modifier.height(24.dp))
